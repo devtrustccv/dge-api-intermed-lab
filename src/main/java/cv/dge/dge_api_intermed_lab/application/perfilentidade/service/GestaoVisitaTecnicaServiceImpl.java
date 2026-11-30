@@ -118,15 +118,17 @@ public class GestaoVisitaTecnicaServiceImpl implements GestaoVisitaTecnicaServic
         VisitaTecnicaDetalheResponse atual = buscarPorId(id, entidadeId);
         String estadoAtual = valorDominio(EmpregoDominio.DOMINIO_ESTADO_VISITA_TECNICA, atual.estado());
         String agendadoPor = valorDominio(EmpregoDominio.DOMINIO_AGENDADO_POR, atual.agendadoPor());
-        if (ESTADO_REALIZADO.equals(estadoAtual)) {
+        if (!podeValidar(estadoAtual, agendadoPor, atual.novaData())) {
+            if (!ESTADO_PENDENTE.equals(estadoAtual)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Apenas visitas pendentes podem ser validadas.");
+            }
+            if (AGENDADO_POR_ENTIDADE_ACOLHEDORA.equals(agendadoPor)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Esta visita foi agendada pela entidade acolhedora e ainda não possui uma proposta de nova data.");
+            }
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Esta visita já foi realizada e não pode ser validada novamente.");
-        }
-        if (!AGENDADO_POR_CEFP.equals(agendadoPor)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Esta visita não pode ser validada porque não foi agendada pelo Centro de Emprego e Formação Profissional."
-            );
+                    "A origem do agendamento desta visita não permite a sua validação.");
         }
 
         String parecer = normalizarParecerObrigatorio(request.parecer());
@@ -448,7 +450,7 @@ public class GestaoVisitaTecnicaServiceImpl implements GestaoVisitaTecnicaServic
                 item.observacoesIefp(),
                 item.detalhesAvaliacao(),
                 item.conteudoReuniao(),
-                podeValidar(estado, agendadoPor),
+                podeValidar(estado, agendadoPor, item.novaData()),
                 !ESTADO_REALIZADO.equals(estado),
                 ESTADO_REALIZADO.equals(estado),
                 item.dateCreate(),
@@ -484,7 +486,7 @@ public class GestaoVisitaTecnicaServiceImpl implements GestaoVisitaTecnicaServic
                 item.observacoesIefp(),
                 item.detalhesAvaliacao(),
                 item.conteudoReuniao(),
-                podeValidar(estado, agendadoPor),
+                podeValidar(estado, agendadoPor, item.novaData()),
                 !ESTADO_REALIZADO.equals(estado),
                 ESTADO_REALIZADO.equals(estado),
                 item.dateCreate(),
@@ -494,8 +496,12 @@ public class GestaoVisitaTecnicaServiceImpl implements GestaoVisitaTecnicaServic
         );
     }
 
-    private boolean podeValidar(String estado, String agendadoPor) {
-        return !ESTADO_REALIZADO.equals(estado) && AGENDADO_POR_CEFP.equals(agendadoPor);
+    private boolean podeValidar(String estado, String agendadoPor, LocalDateTime novaData) {
+        if (!ESTADO_PENDENTE.equals(estado)) {
+            return false;
+        }
+        return AGENDADO_POR_CEFP.equals(agendadoPor)
+                || (AGENDADO_POR_ENTIDADE_ACOLHEDORA.equals(agendadoPor) && novaData != null);
     }
 
     private String estadoPorParecer(String parecer) {
