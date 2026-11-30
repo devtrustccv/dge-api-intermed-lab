@@ -69,7 +69,7 @@ class GestaoVisitaTecnicaServiceImplTest {
                 VISITA_ID,
                 ENTIDADE_ID,
                 "AGENDADO",
-                null,
+                NOVA_DATA,
                 null,
                 "utilizador"
         );

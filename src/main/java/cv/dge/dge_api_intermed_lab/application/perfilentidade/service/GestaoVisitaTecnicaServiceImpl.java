@@ -134,7 +134,7 @@ public class GestaoVisitaTecnicaServiceImpl implements GestaoVisitaTecnicaServic
         String parecer = normalizarParecerObrigatorio(request.parecer());
         String utilizador = utilizadorObrigatorio(request.utilizador());
         String novoEstado = estadoPorParecer(parecer);
-        LocalDateTime novaData = null;
+        LocalDateTime novaData = atual.novaData();
         String motivoIndeferimento = null;
 
         if (PARECER_INDEFERIR.equals(parecer)) {
