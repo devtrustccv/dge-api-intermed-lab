@@ -1,6 +1,7 @@
 package cv.dge.dge_api_intermed_lab.application.perfilcandidato.dto.vaga;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 public record ConsultaVagaDetalheResponse(
@@ -18,6 +19,8 @@ public record ConsultaVagaDetalheResponse(
         String regimeContratoDesc,
         Integer entidadeId,
         String denominacaoEntidade,
+        String entidadeNif,
+        Integer idCefp,
         String habilitacaoMinima,
         String habilitacaoMinimaDesc,
         String nivelQualificacao,
@@ -37,13 +40,22 @@ public record ConsultaVagaDetalheResponse(
         String concelho,
         String concelhoDesc,
         String localOferta,
+        Integer orientadorId,
         String orientadorDenominacao,
+        Integer coordenadorId,
         String coordenadorDenominacao,
+        String coordenadorEmail,
+        String coordenadorTelefone,
         String emailContacto,
         String contacto,
         String observacao,
         String estado,
         String estadoDesc,
+        Boolean editavel,
+        LocalDateTime dateCreate,
+        String userCreate,
+        LocalDateTime dateUpdate,
+        String userUpdate,
         Long diasRestantes,
         String situacao,
         String situacaoDesc,

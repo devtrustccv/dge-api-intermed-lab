@@ -259,6 +259,28 @@ class ConsultaVagaServiceImplTest {
     }
 
     @Test
+    void detalheDaOfertaDoJovemDeveConterOsDadosBaseDoPerfilEmpresa() {
+        Integer ofertaId = 25;
+        Long pessoaId = 123456L;
+        when(vagaRepository.buscarOferta(ofertaId, pessoaId))
+                .thenReturn(Optional.of(ofertaDisponivel(ofertaId)));
+
+        var resultado = service.buscarPorId(ofertaId, pessoaId);
+
+        assertThat(resultado.entidadeNif()).isEqualTo("012345678");
+        assertThat(resultado.idCefp()).isEqualTo(7);
+        assertThat(resultado.orientadorId()).isEqualTo(11);
+        assertThat(resultado.orientadorDenominacao()).isEqualTo("Orientador Teste");
+        assertThat(resultado.coordenadorId()).isEqualTo(12);
+        assertThat(resultado.coordenadorDenominacao()).isEqualTo("Coordenador Teste");
+        assertThat(resultado.coordenadorEmail()).isEqualTo("coordenador@teste.cv");
+        assertThat(resultado.coordenadorTelefone()).isEqualTo("9999999");
+        assertThat(resultado.editavel()).isTrue();
+        assertThat(resultado.dateCreate()).isEqualTo(LocalDateTime.of(2026, 12, 1, 9, 0));
+        assertThat(resultado.userCreate()).isEqualTo("criador");
+    }
+
+    @Test
     void deveListarVagasPorEntidade() {
         when(vagaRepository.listar(any())).thenReturn(List.of());
 
@@ -409,6 +431,8 @@ class ConsultaVagaServiceImplTest {
                 null,
                 1,
                 "Empresa Teste",
+                "012345678",
+                7,
                 null,
                 null,
                 numVagas,
@@ -422,12 +446,20 @@ class ConsultaVagaServiceImplTest {
                 null,
                 "ST",
                 "PR",
-                null,
-                null,
-                null,
-                null,
-                null,
+                11,
+                "Orientador Teste",
+                12,
+                "Coordenador Teste",
+                "coordenador@teste.cv",
+                "9999999",
+                "empresa@teste.cv",
+                "9888888",
+                "Observação",
                 "ATIVA",
+                LocalDateTime.of(2026, 12, 1, 9, 0),
+                "criador",
+                LocalDateTime.of(2026, 12, 1, 10, 0),
+                "editor",
                 false
         );
     }

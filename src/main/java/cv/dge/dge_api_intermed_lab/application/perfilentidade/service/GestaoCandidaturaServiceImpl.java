@@ -13,6 +13,7 @@ import cv.dge.dge_api_intermed_lab.application.perfilentidade.dto.entrevista.Ent
 import cv.dge.dge_api_intermed_lab.application.perfilentidade.dto.entrevista.EntrevistaResultadoRequest;
 import cv.dge.dge_api_intermed_lab.application.perfilentidade.constants.EmpregoDominio;
 import cv.dge.dge_api_intermed_lab.infrastructure.perfilentidade.repository.GestaoCandidaturaRepository;
+import cv.dge.dge_api_intermed_lab.infrastructure.perfilentidade.repository.GestaoCandidaturaRepository.CapacidadeOferta;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -37,6 +38,7 @@ public class GestaoCandidaturaServiceImpl implements GestaoCandidaturaService {
     private static final String TIPO_OFERTA_ESTAGIO = "OFERTA_ESTAGIO";
     private static final String ESTADO_ENTREVISTA_PENDENTE = "PENDENTE";
     private static final String ESTADO_ENTREVISTA_REALIZADO = "REALIZADO";
+    private static final String PARECER_ENTREVISTA_APROVAR = "APROVAR";
     private static final String TIPO_DOCUMENTO_CURRICULO = "CURRICULO_VITAE";
     private static final String TIPO_DOCUMENTO_OUTRO = "OUTRO_DOCUMENTO";
 
@@ -214,8 +216,11 @@ public class GestaoCandidaturaServiceImpl implements GestaoCandidaturaService {
                 "Selecione o parecer da entrevista."
         );
         String utilizador = utilizadorObrigatorio(request.utilizador());
-        buscarPorId(candidaturaId, entidadeId);
+        CandidaturaDetalheResponse candidatura = buscarPorId(candidaturaId, entidadeId);
         buscarEntrevistaObrigatoria(candidaturaId, entrevistaId);
+        if (PARECER_ENTREVISTA_APROVAR.equals(parecer)) {
+            validarLimiteAprovacoes(candidatura);
+        }
 
         candidaturaRepository.atualizarResultadoEntrevista(
                 candidaturaId,
@@ -226,6 +231,34 @@ public class GestaoCandidaturaServiceImpl implements GestaoCandidaturaService {
                 utilizador
         );
         return buscarEntrevistaObrigatoria(candidaturaId, entrevistaId);
+    }
+
+    private void validarLimiteAprovacoes(CandidaturaDetalheResponse candidatura) {
+        Integer ofertaId = candidatura.ofertaId();
+        if (ofertaId == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Não foi possível identificar a oferta associada à candidatura.");
+        }
+
+        CapacidadeOferta capacidade = candidaturaRepository
+                .buscarCapacidadeOfertaParaAtualizacao(ofertaId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "A oferta associada à candidatura não foi encontrada."));
+        Integer numeroVagas = capacidade.numVagas();
+        if (numeroVagas == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Não é possível aprovar a entrevista porque o número de vagas da oferta não foi definido.");
+        }
+
+        long totalAprovados = candidaturaRepository.contarCandidaturasAprovadas(
+                ofertaId,
+                candidatura.id()
+        );
+        if (totalAprovados >= numeroVagas) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Não é possível aprovar a entrevista porque o número de candidatos aprovados "
+                            + "não pode ser superior ao número de vagas da oferta (" + numeroVagas + ").");
+        }
     }
 
     private EntrevistaResponse buscarEntrevistaObrigatoria(Integer candidaturaId, Integer entrevistaId) {

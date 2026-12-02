@@ -16,7 +16,9 @@ import cv.dge.dge_api_intermed_lab.application.perfilentidade.dto.candidatura.Ca
 import cv.dge.dge_api_intermed_lab.application.perfilentidade.dto.candidatura.CandidaturaListaResponse;
 import cv.dge.dge_api_intermed_lab.application.perfilentidade.dto.candidatura.CandidatoDetalheResponse;
 import cv.dge.dge_api_intermed_lab.application.perfilentidade.dto.entrevista.EntrevistaResponse;
+import cv.dge.dge_api_intermed_lab.application.perfilentidade.dto.entrevista.EntrevistaResultadoRequest;
 import cv.dge.dge_api_intermed_lab.infrastructure.perfilentidade.repository.GestaoCandidaturaRepository;
+import cv.dge.dge_api_intermed_lab.infrastructure.perfilentidade.repository.GestaoCandidaturaRepository.CapacidadeOferta;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -204,6 +206,52 @@ class GestaoCandidaturaServiceImplTest {
     }
 
     @Test
+    void devePermitirAprovacaoNaEntrevistaEnquantoExistiremVagas() {
+        when(candidaturaRepository.buscarPorId(1, 23))
+                .thenReturn(Optional.of(candidaturaDetalhe("OFERTA_EMPREGO", false)));
+        when(candidaturaRepository.buscarEntrevista(1, 9))
+                .thenReturn(Optional.of(entrevista()));
+        when(candidaturaRepository.buscarCapacidadeOfertaParaAtualizacao(22))
+                .thenReturn(Optional.of(new CapacidadeOferta(2)));
+        when(candidaturaRepository.contarCandidaturasAprovadas(22, 1)).thenReturn(1L);
+
+        service.registarResultadoEntrevista(
+                1,
+                9,
+                23,
+                new EntrevistaResultadoRequest("APROVADO", "Aprovado", "utilizador")
+        );
+
+        verify(candidaturaRepository).atualizarResultadoEntrevista(
+                1, 9, "APROVAR", "Aprovado", "REALIZADO", "utilizador"
+        );
+    }
+
+    @Test
+    void deveImpedirQueAprovacoesEmEntrevistasUltrapassemONumeroDeVagas() {
+        when(candidaturaRepository.buscarPorId(1, 23))
+                .thenReturn(Optional.of(candidaturaDetalhe("OFERTA_EMPREGO", false)));
+        when(candidaturaRepository.buscarEntrevista(1, 9))
+                .thenReturn(Optional.of(entrevista()));
+        when(candidaturaRepository.buscarCapacidadeOfertaParaAtualizacao(22))
+                .thenReturn(Optional.of(new CapacidadeOferta(1)));
+        when(candidaturaRepository.contarCandidaturasAprovadas(22, 1)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.registarResultadoEntrevista(
+                1,
+                9,
+                23,
+                new EntrevistaResultadoRequest("APROVAR", null, "utilizador")
+        ))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("não pode ser superior ao número de vagas");
+
+        verify(candidaturaRepository, never()).atualizarResultadoEntrevista(
+                1, 9, "APROVAR", null, "REALIZADO", "utilizador"
+        );
+    }
+
+    @Test
     void deveRecusarDataFimAnteriorADataInicio() {
         CandidaturaFiltro filtro = new CandidaturaFiltro(
                 23, null, null, null, null, null, null, null,
@@ -287,6 +335,29 @@ class GestaoCandidaturaServiceImplTest {
                 null,
                 null,
                 LocalDateTime.of(2026, 8, 31, 15, 14, 50),
+                "utilizador",
+                null,
+                null
+        );
+    }
+
+    private EntrevistaResponse entrevista() {
+        return new EntrevistaResponse(
+                9,
+                1,
+                143L,
+                "Candidato",
+                LocalDate.of(2026, 12, 1),
+                LocalTime.of(9, 0),
+                "PRESENCIAL",
+                "Presencial",
+                "Sede da entidade",
+                null,
+                null,
+                null,
+                "PENDENTE",
+                "Pendente",
+                LocalDateTime.of(2026, 12, 1, 8, 0),
                 "utilizador",
                 null,
                 null

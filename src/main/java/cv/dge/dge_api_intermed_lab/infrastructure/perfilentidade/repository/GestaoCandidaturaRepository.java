@@ -362,6 +362,39 @@ public class GestaoCandidaturaRepository {
         return resultados.stream().findFirst();
     }
 
+    public Optional<CapacidadeOferta> buscarCapacidadeOfertaParaAtualizacao(Integer ofertaId) {
+        List<CapacidadeOferta> resultados = empregoJdbcTemplate.query(
+                """
+                        SELECT num_vagas
+                        FROM emprego_t_oferta
+                        WHERE id = ?
+                        FOR UPDATE
+                        """,
+                (rs, rowNum) -> new CapacidadeOferta(rs.getObject("num_vagas", Integer.class)),
+                ofertaId
+        );
+        return resultados.stream().findFirst();
+    }
+
+    public long contarCandidaturasAprovadas(Integer ofertaId, Integer candidaturaIdExcluir) {
+        Long total = empregoJdbcTemplate.queryForObject(
+                """
+                        SELECT COUNT(DISTINCT candidatura.id)
+                        FROM emprego_t_candidatura_oferta candidatura
+                        INNER JOIN emprego_t_entrevista_oferta entrevista
+                                ON entrevista.id_candidatura = candidatura.id
+                        WHERE candidatura.id_oferta = ?
+                          AND candidatura.id <> ?
+                          AND UPPER(TRIM(COALESCE(entrevista.parecer_entrevista, ''))) IN
+                              ('APROVAR', 'APROVADO', 'APROVADA', 'FAVORAVEL')
+                        """,
+                Long.class,
+                ofertaId,
+                candidaturaIdExcluir
+        );
+        return total == null ? 0L : total;
+    }
+
     public void atualizarResultadoEntrevista(
             Integer candidaturaId,
             Integer entrevistaId,
@@ -566,6 +599,9 @@ public class GestaoCandidaturaRepository {
         } catch (Exception ex) {
             return value.toString();
         }
+    }
+
+    public record CapacidadeOferta(Integer numVagas) {
     }
 
     private boolean pareceJson(String valor) {
